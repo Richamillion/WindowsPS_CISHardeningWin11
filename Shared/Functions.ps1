@@ -3,7 +3,8 @@
 
 # Shared\Functions.ps1
 
-$Global:DryRun = $DryRun.IsPresent  # Set global DryRun flag
+# Keep dry-run on if the wrapper already turned it on, or if this module was run with -DryRun
+$Global:DryRun = [bool]$Global:DryRun -or [bool]$DryRun
 
 function Set-RegistryValueIfNeeded {
     param (
@@ -12,12 +13,35 @@ function Set-RegistryValueIfNeeded {
         [object]$DesiredValue,
         [string]$Type = 'DWord'
     )
+    # The modules write paths as 'HKLM\...'. PowerShell needs 'HKLM:\...', otherwise Test-Path
+    # looks for a folder on disk and every setting is skipped.
+    $Path = $Path -replace '^(HKLM|HKCU)\\', '$1:\'
+
+    # Policy keys often don't exist until something sets them, so create the key when it's missing.
+    if (-not (Test-Path $Path)) {
+        if ($Global:DryRun) {
+            Write-Host "Dry-run: would create $Path and set $Name to '$DesiredValue'"
+            return
+        }
+        try {
+            New-Item -Path $Path -Force -ErrorAction Stop | Out-Null
+            Write-Host "Created registry key $Path"
+        } catch {
+            Write-Warning "Could not create $Path. Skipping $Name. $_"
+            return
+        }
+    }
+
     if (Test-Path $Path) {
         $currentValue = Get-ItemProperty -Path $Path -Name $Name -ErrorAction SilentlyContinue | Select-Object -ExpandProperty $Name
         if ($currentValue -ne $DesiredValue) {
             Write-Host "Updating $Name at $Path from '$currentValue' to '$DesiredValue'"
             if (-not $Global:DryRun) {
-                Set-ItemProperty -Path $Path -Name $Name -Value $DesiredValue -Type $Type
+                try {
+                    Set-ItemProperty -Path $Path -Name $Name -Value $DesiredValue -Type $Type -ErrorAction Stop
+                } catch {
+                    Write-Warning "Could not set $Name at $Path. $_"
+                }
             } else {
                 Write-Host "Dry-run: Skipped setting $Name"
             }

@@ -42,7 +42,8 @@ $scriptBlock = {
 
     if (Test-Path $remoteScriptPath) {
         if ($dryRunFlag) {
-            Write-Host "🧪 Dry-run mode: Simulating execution of $remoteScriptPath"
+            Write-Host "🧪 Dry-run mode: running $remoteScriptPath -DryRun (reports changes, makes none)"
+            & $remoteScriptPath -DryRun
         } else {
             Write-Host "🚀 Executing $remoteScriptPath"
             & $remoteScriptPath
@@ -55,7 +56,7 @@ $scriptBlock = {
 foreach ($computer in $computers) {
     Write-Host "`n🚀 Executing toolkit on $computer..."
     try {
-        Invoke-Command -ComputerName $computer -ScriptBlock $scriptBlock -ArgumentList $remoteScriptPath, $dryRun -Credential $cred -ErrorAction Stop |
+        Invoke-Command -ComputerName $computer -ScriptBlock $scriptBlock -ArgumentList $remoteScriptPath, $Global:DryRun -Credential $cred -ErrorAction Stop |
             Out-File -FilePath "$logFolder\$computer.log"
         Write-Host "✔ Execution complete for $computer. Log saved."
     } catch {

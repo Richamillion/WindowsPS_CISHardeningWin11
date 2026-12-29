@@ -20,11 +20,8 @@ function Start-Module {
     )
     Write-Host "`n▶ Running $ModuleName..."
     try {
-        if ($dryRun) {
-            Write-Host "Dry-run mode: Skipping execution of $ModuleName"
-        } else {
-            . "$PSScriptRoot\$ModuleName"
-        }
+        # In dry-run mode each module still runs, but only reports what it would change
+        . "$PSScriptRoot\$ModuleName"
         Add-Content -Path $logPath -Value "[$(Get-Date)] $ModuleName completed successfully."
     } catch {
         Write-Warning "Error running ${ModuleName}: $_"
