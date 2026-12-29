@@ -16,7 +16,9 @@ try {
 #    }
 
     $guest = Get-LocalUser -Name "Guest" -ErrorAction SilentlyContinue
-    if ($guest) {
+    if ($guest -and $Global:DryRun) {
+        Write-Host "Dry-run: would rename 'Guest' to 'GuestNotWelcome'"
+    } elseif ($guest) {
         Rename-LocalUser -Name "Guest" -NewName "GuestNotWelcome"
         Write-Host "Renamed 'Guest' to 'GuestNotWelcome'"
     } else {

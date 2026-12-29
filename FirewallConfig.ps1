@@ -5,6 +5,11 @@
 
 Write-Host "`n=== Applying Firewall Configuration ===`n"
 
+if ($Global:DryRun) {
+    Write-Host "Dry-run: would turn on all three firewall profiles, block inbound by default and turn on logging. Skipping."
+    return
+}
+
 # Domain Profile
 Set-NetFirewallProfile -Profile Domain -Enabled True
 Set-NetFirewallProfile -Profile Domain -DefaultInboundAction Block
